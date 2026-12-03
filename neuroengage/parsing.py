@@ -24,6 +24,7 @@ COLUMN_PREFIXES = {
     'zip':        ['zip code'],
     'lead':       ['lead volunteer'],
     'volunteers': ['additional volunteers'],
+    'volunteer_count': ['volunteer count'],
     'activities': ['activities'],
     'hours':      ['length of time', 'duration'],
     'attendees':  ['number of attendees', 'attendees'],

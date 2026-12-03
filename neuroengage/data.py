@@ -89,6 +89,7 @@ def merge_exports(paths):
 
     for path in paths:
         label = os.path.basename(path)
+        patch = 'manual' in label  # hand-entered rows fill or correct fields, never blank them
         for key, row in read_export(path).items():
             target = merged.setdefault(key, {})
             source = provenance.setdefault(key, {})
@@ -96,9 +97,11 @@ def merge_exports(paths):
                 if value:
                     target[field] = value
                     source[field] = label
-                elif field in target and target[field]:
+                elif field in target and target[field] and not patch:
                     # Newer export dropped a value the older one had — keep it.
                     carried.append((key, field, target[field], source[field], label))
+                elif patch:
+                    target.setdefault(field, '')
                 else:
                     target.setdefault(field, '')
 
@@ -160,8 +163,18 @@ def build_events(paths):
         if len(leads) > 1:
             notes.append(Note('leads', label, f'co-led by {len(leads)}: {", ".join(leads)}'))
 
+        # Entries reported outside the form may give a head-count but no names.
+        # Those people can't be de-duplicated, so they're kept apart from the
+        # named volunteer roster rather than guessed into it.
+        try:
+            stated = int(float(row.get('volunteer_count') or 0))
+        except ValueError:
+            stated = 0
+        unnamed = max(0, stated - len(leads) - len(helpers))
+
         events.append({
             'id':         row.get('id', ''),
+            'unnamed_volunteers': unnamed,
             'date':       f"{date.strftime('%b')} {date.day}, {date.strftime('%Y')}",
             'date_sort':  date.strftime('%Y-%m-%d'),
             'month':      f"{date.strftime('%b')} {date.strftime('%Y')}",

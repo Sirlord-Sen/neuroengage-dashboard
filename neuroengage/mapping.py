@@ -38,7 +38,7 @@ AUDIENCES = {
 #: Sites farther than this from downtown Atlanta go in an inset, not the main map.
 INSET_KM = 250
 #: Area drawn again, enlarged, because its sites sit a few hundred metres apart.
-ZOOM = {'lat': (33.700, 33.803), 'lon': (-84.420, -84.268)}
+ZOOM = {'lat': (33.700, 33.825), 'lon': (-84.430, -84.262)}
 ATLANTA = (33.749, -84.388)
 FONT = "'Outfit', 'Helvetica Neue', Arial, sans-serif"
 MONO = "'DM Mono', Menlo, monospace"
@@ -136,7 +136,7 @@ def build_map_data(events, venues, counties=None):
         site['attendees'] = sum(v['attendees'] for v in site['visits'])
         site['visits'].sort(key=lambda v: v['date_sort'])
         site['inset'] = _km(ATLANTA, (site['lat'], site['lon'])) > INSET_KM
-        site['county'] = ('Washington, DC' if site['inset'] and site['lon'] > -78
+        site['county'] = (_outside_place(site) if site['inset']
                           else county_of(site['lat'], site['lon'], counties) or '')
         out.append(site)
     out.sort(key=lambda s: -s['attendees'])
@@ -152,6 +152,20 @@ def build_map_data(events, venues, counties=None):
     }
 
 
+def _outside_place(site):
+    """Short place name for a site outside the Georgia map frame."""
+    if site['lon'] > -78:
+        return 'Washington, DC'
+    if site['lat'] < 31:
+        return 'Florida'
+    return 'outside Georgia'
+
+
+def outside_text(summary):
+    """' + Washington, DC & Florida' style suffix, or ''."""
+    return (' + ' + ' & '.join(summary['outside_places'])) if summary['outside_places'] else ''
+
+
 def summarize(data, audience=None):
     sites = [s for s in data['sites'] if audience in (None, s['audience'])]
     unmapped = [u for u in data['unmapped'] if audience in (None, u['audience'])]
@@ -161,6 +175,7 @@ def summarize(data, audience=None):
         'attendees': sum(s['attendees'] for s in sites),
         'counties': len({s['county'] for s in sites if s['county'] and not s['inset']}),
         'outside_ga': sum(1 for s in sites if s['inset']),
+        'outside_places': sorted({s['county'] for s in sites if s['inset']}),
         'unmapped_attendees': sum(u['attendees'] for u in unmapped),
         'unmapped_visits': sum(len(u['visits']) for u in unmapped),
     }
@@ -710,7 +725,7 @@ MAP_JS = r"""
   document.querySelectorAll('.toggle button[data-jump]').forEach(function(btn){
     btn.addEventListener('click',function(){
       if(btn.dataset.jump==='home'||!dc.length) home();
-      else map.setView([dc[0].lat,dc[0].lon],12);
+      else { var s=dc[+btn.dataset.jump]; map.setView([s.lat,s.lon],12); }
     });
   });
   setView('all');
@@ -770,8 +785,9 @@ def render_map_page(data, sources, svgs, files):
         'visits': [{'date': v['date'], 'venue': v['venue'], 'attendees': v['attendees']} for v in s['visits']],
     } for s in data['sites']]}
     map_json = json.dumps(payload).replace('</', '<\\/')
-    dc_button = ('<button data-jump="dc">Washington, DC</button>'
-                 if any(s['inset'] for s in data['sites']) else '')
+    insets = [s for s in data['sites'] if s['inset']]
+    dc_button = ''.join(f'<button data-jump="{i}">{html.escape(s["county"])}</button>'
+                        for i, s in enumerate(insets))
 
     k12_sub = (f'{k12["visits"]} visits · {k12["sites"]} sites'
                + (f' · +{k12["unmapped_attendees"]:,} not yet mapped' if k12['unmapped_attendees'] else ''))
@@ -791,7 +807,7 @@ def render_map_page(data, sources, svgs, files):
 </header>
 <div class="kpis">
   {_kpi('K–12 & youth reached', f'{k12["attendees"]:,}', k12_sub)}
-  {_kpi('Schools & youth sites', k12['sites'], f'in {k12["counties"]} metro counties' + (' + Washington, DC' if k12['outside_ga'] else ''))}
+  {_kpi('Schools & youth sites', k12['sites'], f'in {k12["counties"]} metro counties' + outside_text(k12))}
   {_kpi('All people reached', f'{everything["attendees"]:,}', f'{everything["visits"]} events, mapped sites', 'var(--purple)')}
   {_kpi('Georgia counties reached', everything['counties'], 'all events', 'var(--purple)')}
 </div>
@@ -960,7 +976,7 @@ def render_poster_page(data, audience=None):
         title, who = 'Where our school visits reach', 'students reached'
     else:
         title, who = 'Where our outreach reaches', 'people reached'
-    extra = ' + Washington, DC' if summ['outside_ga'] else ''
+    extra = outside_text(summ)
     r = lambda n: max(5, 46 * math.sqrt(n / max_att))
     steps = [n for n in (50, 250, 750) if n <= max_att * 1.05] or [max_att]
     sizes = ''.join(f'<div><span style="width:{2*r(n):.0f}px;height:{2*r(n):.0f}px"></span>{n:,}</div>' for n in steps)
