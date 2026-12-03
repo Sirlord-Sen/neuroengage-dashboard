@@ -26,6 +26,7 @@ from datetime import datetime
 from difflib import SequenceMatcher
 
 from .data import month_range
+from .nav import site_nav
 
 #: Start of the grant reporting window (advisor: "cumulative since fall 2025").
 #: Events before this month are excluded from the report and noted; the grant
@@ -839,6 +840,7 @@ def render_report(data, sources, dashboard_href='index.html', history=None):
     <span>This snapshot <strong>{html.escape(since_label)} &ndash; {html.escape(data['data_through'])}</strong></span>
     <span>Generated <strong>{html.escape(generated_date)}</strong></span>
   </div>
+  {site_nav('report.html')}
 </div>
 
 <div class="kpis">

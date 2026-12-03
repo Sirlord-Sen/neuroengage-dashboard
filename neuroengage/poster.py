@@ -24,6 +24,7 @@ from collections import Counter
 from datetime import datetime
 
 from .mapping import load_venues, match_venue
+from .nav import site_nav
 from .report import nice_ticks
 
 TEAL, PURPLE = '#1D9E75', '#534AB7'
@@ -494,8 +495,8 @@ def build_poster(report, events, venues_path, out_dir, chrome=None):
   section svg,section img{{display:block;width:100%;height:auto;}}
 </style></head><body><div class="wrap">
 <h1>Poster charts</h1>
-<p class="sub">{_e(d['since_label'])} – {_e(d['through'])} · each panel downloads as a 3200-px PNG or a vector SVG ·
-<a href="index.html">Dashboard</a> · <a href="map.html">Interactive map</a> · <a href="report.html">Progress report</a> · <a href="landscape.html">20-year landscape</a></p>
+{site_nav('poster.html', dark=False)}
+<p class="sub">{_e(d['since_label'])} – {_e(d['through'])} · each panel downloads as a 3200-px PNG or a vector SVG</p>
 {''.join(cards)}
 </div></body></html>"""
     with open(os.path.join(out_dir, 'poster.html'), 'w', encoding='utf-8') as fh:

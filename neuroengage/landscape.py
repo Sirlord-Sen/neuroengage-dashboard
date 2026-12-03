@@ -25,6 +25,7 @@ import html
 import math
 from datetime import datetime
 
+from .nav import site_nav
 from .report import fmt_num, nice_ticks
 
 FONT = "'Outfit', 'Helvetica Neue', Arial, sans-serif"
@@ -358,7 +359,7 @@ def render_landscape_page(rows, milestones, svg, svg_file):
   <div class="h-label">NeuroEngage · Georgia State University</div>
   <div class="h-title">Two decades of neuroscience outreach</div>
   <div class="h-sub">People reached per academic year, {ay_label(rows[0]['year'])} to {ay_label(rows[-1]['year'])}, with program milestones</div>
-  <div class="h-links"><a href="index.html">← Dashboard</a><a href="poster.html">Poster charts &amp; maps</a><a href="map.html">Outreach map</a><a href="report.html">Progress report</a></div>
+  {site_nav('landscape.html')}
 </header>
 {banner}
 <div class="section">
