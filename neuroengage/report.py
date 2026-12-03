@@ -268,6 +268,8 @@ def build_report_data(events, since=REPORT_START):
         'big_events': big_events,
         'pipeline': pipeline,
         'data_through': monthly[-1]['label'] if monthly else '—',
+        'unnamed_volunteers': sum(e.get('unnamed_volunteers', 0) for e in window),
+        'emailed_events': sum(1 for e in window if str(e.get('id', '')).startswith('M')),
     }
 
 
@@ -809,9 +811,9 @@ def render_report(data, sources, dashboard_href='index.html', history=None):
     excluded_note = ''
     if excl['events']:
         excluded_note = (
-            f'{excl["events"]} earlier pilot events (before {html.escape(since_label)}: '
-            f'{fmt_num(excl["attendees"])} attendees, {fmt_num(excl["hours"])} hours) precede the '
-            f'reporting window and are not included here; they remain on the live dashboard.')
+            f'{excl["events"]} pilot events before {html.escape(since_label)} '
+            f'({fmt_num(excl["attendees"])} people, {fmt_num(excl["hours"])} hours) fall outside the '
+            f'reporting window. They are left out here but appear on the live dashboard.')
 
     repeat_pct = round(100 * data['repeat_count'] / totals['volunteers']) if totals['volunteers'] else 0
 
@@ -830,8 +832,8 @@ def render_report(data, sources, dashboard_href='index.html', history=None):
 
 <div class="rp-header">
   <div class="h-label">Georgia State University &bull; CBN / TReNDS &bull; Dana NextGen Fellowship</div>
-  <div class="h-title">NeuroEngage Outreach — Cumulative Progress</div>
-  <div class="h-sub">Prepared for Dana Foundation reporting</div>
+  <div class="h-title">NeuroEngage Outreach Progress</div>
+  <div class="h-sub">For Dana Foundation reporting</div>
   <div class="h-meta">
     <span>Reporting period <strong>Fall 2025 &ndash; {html.escape(REPORT_HORIZON)}</strong></span>
     <span>This snapshot <strong>{html.escape(since_label)} &ndash; {html.escape(data['data_through'])}</strong></span>
@@ -840,24 +842,24 @@ def render_report(data, sources, dashboard_href='index.html', history=None):
 </div>
 
 <div class="kpis">
-  {_kpi('Events held', fmt_num(totals['events']), 'outreach sessions since fall 2025', '#534AB7')}
+  {_kpi('Events held', fmt_num(totals['events']), 'since fall 2025', '#534AB7')}
   {_kpi('People reached', fmt_num(totals['attendees']), 'K-12 students & members of the public', '#1D9E75')}
-  {_kpi('Event hours', fmt_num(totals['hours']), 'total duration of events run', '#BA7517')}
-  {_kpi('Distinct volunteers', fmt_num(totals['volunteers']), f"{data['lead_count']} have led events", '#E24B4A')}
+  {_kpi('Event hours', fmt_num(totals['hours']), 'total length of all events', '#BA7517')}
+  {_kpi('Distinct volunteers', fmt_num(totals['volunteers']), f"{data['lead_count']} have led an event", '#E24B4A')}
 </div>
 
 <div class="section">
   <div class="sec-title"><span class="dot" style="background:var(--teal)"></span>Growth over the grant reporting window</div>
-  <div class="sec-note">Each panel accumulates month by month, so any point reads as “total to date.” Zero marks the start of the reporting window, not the program — outreach predates the fellowship, and the dashed lines carry that history as its pre-grant pace; the distance above them is this year’s growth.</div>
+  <div class="sec-note">Each line is a running total, so any point shows the total to date. Zero is the start of the grant window, not of the program. The dashed lines show the pace before the grant, and the gap above them is new growth.</div>
   <div class="charts">{charts}</div>
   {_monthly_table(data)}
 </div>
 {_history_section(data, history)}
 <div class="section">
   <div class="sec-title"><span class="dot" style="background:var(--purple)"></span>Term snapshots</div>
-  <div class="sec-note">What each academic term contributed; the bottom row is the total for the reporting window.</div>
+  <div class="sec-note">What each term added. The last row covers the whole window.</div>
   {_term_table(data)}
-  <div class="sec-note" style="margin:.6rem 0 0">“Active” counts a person once per term; “new” = first event since fall 2025. In the total row, volunteers are counted once across the whole window — which is why the distinct total equals the sum of new volunteers, while active counts don’t add up (returning people appear in several terms).</div>
+  <div class="sec-note" style="margin:.6rem 0 0">Active means the person served that term. New means their first event since fall 2025. Someone active in three terms appears three times in the active column, so that column doesn't add up to the total. The new column does.</div>
 </div>
 
 <div class="section">
@@ -868,10 +870,11 @@ def render_report(data, sources, dashboard_href='index.html', history=None):
       {bucket_chart(data['buckets'])}
     </div>
     <ul class="facts">
-      <li>Outreach is running at <strong>{fmt_num(round(totals['events'] / max(len(data['monthly']), 1), 1))} events/month</strong> — ahead of the proposal's Goal 1b target of doubling from one to <strong>two events per month</strong>.</li>
-      <li>Crews average <strong>{fmt_num(data['avg_crew'])} volunteers per event</strong> (proposal baseline: 3&ndash;4), and <strong>{data['repeat_count']} of {totals['volunteers']} volunteers ({repeat_pct}%)</strong> have served at two or more events — every name is captured on the intake form, so repeat service is trackable today.</li>
-      <li><strong>{data['lead_count']}</strong> different people have led at least one event.</li>
-      <li>The signature lesson plans named in the proposal (Touch-a-Brain, Build-a-Brain, Build-a-Neuron) ran at <strong>{data['signature_events']} of {totals['events']} events</strong>.</li>
+      <li>Outreach runs at <strong>{fmt_num(round(totals['events'] / max(len(data['monthly']), 1), 1))} events a month</strong>, above the proposal's Goal 1b target of <strong>two a month</strong>.</li>
+      <li>Each event averages <strong>{fmt_num(data['avg_crew'])} volunteers</strong> (proposal baseline: 3&ndash;4).</li>
+      <li><strong>{data['repeat_count']} of {totals['volunteers']} volunteers ({repeat_pct}%)</strong> have served at two or more events.</li>
+      <li><strong>{data['lead_count']}</strong> people have led at least one event.</li>
+      <li>The proposal's signature lesson plans (Touch-a-Brain, Build-a-Brain, Build-a-Neuron) ran at <strong>{data['signature_events']} of {totals['events']} events</strong>.</li>
     </ul>
   </div>
 </div>
@@ -884,14 +887,14 @@ def render_report(data, sources, dashboard_href='index.html', history=None):
 <div class="section">
   <div class="sec-title"><span class="dot" style="background:var(--ink-soft)"></span>Method notes</div>
   <ul class="method">
-    <li>This report is the “breadth” arm of the NeuroEngage evaluation plan — the event database tracking trainees and learners engaged. Depth measures (self-efficacy surveys, focus groups) are collected separately.</li>
-    <li>Charts measure the grant reporting window only. NeuroEngage outreach has run for years before this fellowship (see the program’s annual DMAP infographics); the dashed baseline paces summarize that prior performance level.</li>
-    <li>Target paces on the charts come from the funded proposal: Goal 1b doubles outreach from one to two events/month; the program's stated baseline is at least 1,000 K-12 students &amp; members of the public and ~100 volunteers annually.</li>
-    <li>Source: Microsoft Forms outreach reports ({html.escape(', '.join(sources))}), merged so a later export can correct but never erase an earlier value.</li>
+    <li>This report covers breadth: events held, people reached and volunteers trained. Depth measures (self-efficacy surveys, focus groups) are collected separately.</li>
+    <li>Charts cover the grant window only. NeuroEngage ran outreach for years before the fellowship (see the annual DMAP infographics), and the dashed lines show that earlier pace.</li>
+    <li>Targets come from the funded proposal. Goal 1b doubles outreach from one to two events a month. The program's baseline is at least 1,000 K-12 students and members of the public, and about 100 volunteers, a year.</li>
+    <li>Source: Microsoft Forms outreach reports{f", plus {data['emailed_events']} events reported by email" if data['emailed_events'] else ''}. When exports overlap, a later one can correct a value but never erase it.</li>
     {f'<li>{excluded_note}</li>' if excluded_note else ''}
     <li>Academic terms: Fall = Aug&ndash;Dec, Spring = Jan&ndash;Apr, Summer = May&ndash;Jul.</li>
-    <li>Attendance entered as a range is counted at its midpoint and flagged as an estimate; “event hours” is the duration of each event, not person-hours.</li>
-    <li>Volunteer counts are floors: group entries (e.g. “lab members”) and unnamed helpers are not counted; spelling variants of the same person are merged.</li>
+    <li>Attendance given as a range counts at its midpoint and is marked as an estimate. Event hours are the length of each event, not person-hours.</li>
+    <li>Volunteer counts are a floor. Group entries such as “lab members” aren't counted, and spelling variants of one name are merged. A volunteer listed only by email counts once.{f" The {data['unnamed_volunteers']} volunteers at events reported by email came without names, so they aren't in the total." if data['unnamed_volunteers'] else ''}</li>
   </ul>
 </div>
 
