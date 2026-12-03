@@ -137,7 +137,7 @@ def stats_svg(d):
                     f'<text x="{x + 34:.0f}" y="222" font-size="30" fill="{INK_MID}">{lab}</text>')
     body.append(f'<text x="60" y="285" font-size="21" fill="{INK_SOFT}" font-weight="300">'
                 f'{_e(d["since_label"])} – {_e(d["through"])} · {d["repeat"]} volunteers served at 2 or more events'
-                + (f' · plus {d["unnamed"]} volunteer spots reported as counts only' if d['unnamed'] else '')
+                + (f' · plus {d["unnamed"]} more volunteers whose names were not recorded' if d['unnamed'] else '')
                 + '</text>')
     return _svg(h, ''.join(body), 'Headline numbers')
 
