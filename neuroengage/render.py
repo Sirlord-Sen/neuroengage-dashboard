@@ -246,7 +246,11 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NeuroEngage Outreach Dashboard</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-<style>__CSS__</style>
+<style>__CSS__.site-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.site-nav a{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.04em;color:#fff;text-decoration:none;
+  border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;}
+.site-nav a:hover,.site-nav a:focus{background:rgba(255,255,255,.14);}
+</style>
 </head>
 <body>
 
@@ -258,6 +262,13 @@ PAGE = """<!DOCTYPE html>
     <div class="h-title">NeuroEngage Outreach Dashboard</div>
     <div class="h-sub">Dana NextGen Fellowship &mdash; Outreach Activity Record</div>
     <div class="h-date">Generated __GENERATED__ &bull; Data: __RANGE__ &bull; Source: __SOURCES__</div>
+    <nav class="site-nav" aria-label="Other pages">
+      <a href="poster.html">Poster charts &amp; maps</a>
+      <a href="map.html">Interactive map</a>
+      <a href="report.html">Progress report</a>
+      <a href="NeuroEngage_Progress_Report.pdf">Report PDF</a>
+      <a href="landscape.html">20-year landscape</a>
+    </nav>
   </div>
 </div>
 

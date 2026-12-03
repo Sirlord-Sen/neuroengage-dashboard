@@ -803,7 +803,7 @@ def render_map_page(data, sources, svgs, files):
   <div class="h-label">NeuroEngage · Georgia State University</div>
   <div class="h-title">Where our outreach reaches</div>
   <div class="h-sub">Every school visit and public event, sized by the number of people reached · {span}</div>
-  <div class="h-links"><a href="index.html">← Dashboard</a><a href="report.html">Progress report</a><a href="landscape.html">20-year landscape</a></div>
+  <div class="h-links"><a href="index.html">← Dashboard</a><a href="poster.html">Poster charts &amp; maps</a><a href="report.html">Progress report</a><a href="landscape.html">20-year landscape</a></div>
 </header>
 <div class="kpis">
   {_kpi('K–12 & youth reached', f'{k12["attendees"]:,}', k12_sub)}

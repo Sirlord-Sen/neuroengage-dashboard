@@ -897,7 +897,7 @@ def render_report(data, sources, dashboard_href='index.html', history=None):
 
 <div class="rp-footer">
   <span>NEUROENGAGE &bull; DANA NEXTGEN FELLOWSHIP &bull; GSU</span>
-  <span class="no-print"><a href="{html.escape(dashboard_href)}">Live dashboard &rarr;</a></span>
+  <span class="no-print"><a href="{html.escape(dashboard_href)}">Live dashboard &rarr;</a> &nbsp; <a href="poster.html">Poster charts &amp; maps &rarr;</a> &nbsp; <a href="map.html">Interactive map &rarr;</a></span>
   <span>Generated {html.escape(generated_date)}</span>
 </div>
 

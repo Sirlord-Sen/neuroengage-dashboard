@@ -495,7 +495,7 @@ def build_poster(report, events, venues_path, out_dir, chrome=None):
 </style></head><body><div class="wrap">
 <h1>Poster charts</h1>
 <p class="sub">{_e(d['since_label'])} – {_e(d['through'])} · each panel downloads as a 3200-px PNG or a vector SVG ·
-<a href="index.html">Dashboard</a> · <a href="map.html">Map</a> · <a href="landscape.html">20-year landscape</a></p>
+<a href="index.html">Dashboard</a> · <a href="map.html">Interactive map</a> · <a href="report.html">Progress report</a> · <a href="landscape.html">20-year landscape</a></p>
 {''.join(cards)}
 </div></body></html>"""
     with open(os.path.join(out_dir, 'poster.html'), 'w', encoding='utf-8') as fh:
