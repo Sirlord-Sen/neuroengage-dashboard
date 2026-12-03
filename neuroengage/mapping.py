@@ -868,6 +868,26 @@ def build_map(events, venues_path, sources, out_dir, chrome=None):
                 written.append(png)
             else:
                 warnings.append(f'map poster ({key}) not rendered: {err}')
+        # Grant comparison: same frame and dot scale as the full map.
+        full_max = max([s['attendees'] for s in data['sites']] + [1])
+        frame = [[s['lat'], s['lon']] for s in data['sites'] if not s['inset']]
+        periods = (
+            ('2025', '2025-06-01', '2025-12-31', 'Before the Dana grant', 'Jun – Dec 2025'),
+            ('2026', '2026-01-01', '2026-12-31', 'The Dana grant year', 'Jan – Dec 2026'),
+        )
+        for key, start, end, title, label in periods:
+            sub = [e for e in events if start <= e['date_sort'] <= end]
+            if not sub:
+                continue
+            pdata = build_map_data(sub, venues)
+            png = os.path.join(out_dir, f'map_poster_{key}.png')
+            page = render_poster_page(pdata, None, scale_max=full_max, frame=frame, title=title, span=label,
+                                      note=' · same map area &amp; dot scale as the full map')
+            ok, err = render_poster_png(page, chrome, png)
+            if ok:
+                written.append(png)
+            else:
+                warnings.append(f'map poster ({key}) not rendered: {err}')
     else:
         warnings.append('map poster PNGs skipped — Chrome not found')
     for u in data['unmapped']:
@@ -940,7 +960,7 @@ POSTER_JS = r"""
   window.HIDDEN=[];
   var GA=D.sites.filter(function(s){return !s.inset;});
   var main=L.map('main',opts); tiles(main);
-  main.fitBounds(GA.map(function(s){return [s.lat,s.lon];}),{paddingTopLeft:[70,50],paddingBottomRight:[560,50]});
+  main.fitBounds(D.frame||GA.map(function(s){return [s.lat,s.lon];}),{paddingTopLeft:[70,50],paddingBottomRight:[560,50]});
   L.rectangle([[Z.lat[0],Z.lon[0]],[Z.lat[1],Z.lon[1]]],{color:'#1C1B18',weight:1.5,dashArray:'6 4',fill:false}).addTo(main);
   var mainMarks=dots(main,GA,1,function(s){return !inZoom(s);});
   var inset=L.map('inset',opts); tiles(inset);
@@ -956,26 +976,29 @@ POSTER_JS = r"""
 """
 
 
-def render_poster_page(data, audience=None):
-    """A fixed-size page meant to be screenshotted into a poster PNG."""
+def render_poster_page(data, audience=None, scale_max=None, frame=None, title=None, span=None, note=''):
+    """A fixed-size page meant to be screenshotted into a poster PNG.
+
+    scale_max and frame pin the dot scale and the map extent, so period maps
+    (e.g. before vs. during the grant) can be compared side by side.
+    """
     sites = [s for s in data['sites'] if audience in (None, s['audience'])]
     summ = summarize(data, audience)
-    max_att = max([s['attendees'] for s in data['sites']] + [1])
+    max_att = scale_max or max([s['attendees'] for s in data['sites']] + [1])
     payload = {
         'sites': [{'label': s['label'], 'audience': s['audience'], 'lat': s['lat'], 'lon': s['lon'],
                    'attendees': s['attendees'], 'precision': s['precision'], 'inset': s['inset']}
                   for s in sites],
         'zoom': ZOOM, 'maxAtt': max_att, 'maxr': 46,
+        'frame': frame,
     }
     map_json = json.dumps(payload).replace('</', '<\\/')
     dates = sorted(v['date_sort'] for s in sites for v in s['visits'])
     from datetime import datetime
     fmt = lambda d: datetime.strptime(d, '%Y-%m-%d').strftime('%b %Y')
-    span = f'{fmt(dates[0])} – {fmt(dates[-1])}' if dates else ''
-    if audience == 'k12':
-        title, who = 'Where our school visits reach', 'students reached'
-    else:
-        title, who = 'Where our outreach reaches', 'people reached'
+    span = span or (f'{fmt(dates[0])} – {fmt(dates[-1])}' if dates else '')
+    who = 'students reached' if audience == 'k12' else 'people reached'
+    title = title or ('Where our school visits reach' if audience == 'k12' else 'Where our outreach reaches')
     extra = outside_text(summ)
     r = lambda n: max(5, 46 * math.sqrt(n / max_att))
     steps = [n for n in (50, 250, 750) if n <= max_att * 1.05] or [max_att]
@@ -1025,7 +1048,7 @@ def render_poster_page(data, audience=None):
   <div class="t">
     <div class="eyebrow">NeuroEngage · Georgia State University</div>
     <h1>{title}</h1>
-    <div class="sub">{span} · {summ['counties']} Georgia counties{extra}</div>
+    <div class="sub">{span} · {summ['counties']} Georgia counties{extra}{note}</div>
   </div>
   <div class="stats">
     <div class="stat"><b>{summ['attendees']:,}</b><span>{who}</span></div>

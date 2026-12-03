@@ -471,6 +471,12 @@ def build_poster(report, events, venues_path, out_dir, chrome=None):
                  '<a href="map_poster_all.png" download>All events PNG</a> <a href="map_poster_k12.png" download>K–12 only PNG</a>'
                  '</span></div><img src="map_poster_all.png" alt="Map of all outreach events, dots sized by people reached; '
                  'K–12 visits in teal, public events in purple"></section>')
+    for key, cap, alt in (('2025', 'Map — before the Dana grant (Jun – Dec 2025)', 'Outreach map, June to December 2025'),
+                          ('2026', 'Map — the Dana grant year (2026)', 'Outreach map, January to December 2026')):
+        if os.path.exists(os.path.join(out_dir, f'map_poster_{key}.png')):
+            cards.append(f'<section><div class="cap"><span>{cap}</span><span class="dl">'
+                         f'<a href="map_poster_{key}.png" download>PNG</a></span></div>'
+                         f'<img src="map_poster_{key}.png" alt="{alt}; same map area and dot scale as the full map"></section>')
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>NeuroEngage Poster Charts</title>{FONT_LINK}
 <style>
