@@ -15,6 +15,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from neuroengage.parsing import (  # noqa: E402
     NameResolver,
+    email_entries,
+    guess_from_email,
     normalize_header,
     parse_activities,
     parse_attendees,
@@ -164,6 +166,17 @@ class TestSplitPeople(unittest.TestCase):
         raw = ('Luna Williams <lw@student.gsu.edu>; adunola.obi@gmail.com <adunola.obi@gmail.com>; '
                'kylejfrantz@yahoo.com <kylejfrantz@yahoo.com>, Chanpreet')
         self.assertEqual(split_people(raw), ['Luna Williams', 'Chanpreet'])
+
+
+class TestEmailEntries(unittest.TestCase):
+    def test_entries_with_and_without_names(self):
+        raw = '"Lucy Kim" <lk@x.com>; ann.obi@x.com <ann.obi@x.com>, Bob (no show) <b@x.com>'
+        self.assertEqual(email_entries(raw), [('Lucy Kim', 'lk@x.com'), (None, 'ann.obi@x.com')])
+
+    def test_address_that_spells_one_roster_name(self):
+        roster = ['Kyle Frantz', 'Luna Williams', 'Kyle Jones']
+        self.assertEqual(guess_from_email('kylejfrantz@yahoo.com', roster), 'Kyle Frantz')
+        self.assertIsNone(guess_from_email('zz123@gmail.com', roster))
 
 
 class TestNameResolver(unittest.TestCase):

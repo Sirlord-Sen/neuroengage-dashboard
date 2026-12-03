@@ -16,6 +16,8 @@ from datetime import datetime
 
 from .parsing import (
     NameResolver,
+    email_entries,
+    guess_from_email,
     parse_activities,
     parse_attendees,
     parse_hours,
@@ -132,6 +134,32 @@ def build_events(paths):
         name_lists.append(split_people(row.get('volunteers', '')))
     resolver = NameResolver(name_lists, NAME_ALIASES)
 
+    # Volunteers listed only by email: match the address to a name it is
+    # paired with elsewhere, or that it plainly spells; otherwise it is a
+    # distinct person (one address, one person) under a neutral label.
+    # Addresses themselves are never written to any output.
+    roster = {resolver.resolve(n) for names in name_lists for n in names}
+    paired = {}
+    for row in merged.values():
+        for f in ('lead', 'volunteers'):
+            for name, email in email_entries(row.get(f, '')):
+                if name:
+                    paired.setdefault(email, resolver.resolve(name))
+    email_people, unknown_emails = {}, []
+    for row in merged.values():
+        for f in ('lead', 'volunteers'):
+            for name, email in email_entries(row.get(f, '')):
+                if name or email in email_people:
+                    continue
+                who = paired.get(email) or guess_from_email(email, roster)
+                if who is None:
+                    unknown_emails.append(email)
+                    who = f'Volunteer listed by email #{len(unknown_emails)}'
+                email_people[email] = who
+    if unknown_emails:
+        notes.append(Note('name', '', f'{len(unknown_emails)} volunteers listed only by email match no named '
+                                      'volunteer; each is counted once as a distinct person'))
+
     events = []
     for key, row in merged.items():
         date = parse_date(row.get('date'))
@@ -160,6 +188,10 @@ def build_events(paths):
 
         leads = resolver.resolve_all(split_people(row.get('lead', '')))
         helpers = resolver.resolve_all(split_people(row.get('volunteers', '')))
+        for name, email in email_entries(row.get('volunteers', '')) + email_entries(row.get('lead', '')):
+            who = email_people.get(email) if not name else None
+            if who and who not in leads and who not in helpers:
+                helpers.append(who)
         if len(leads) > 1:
             notes.append(Note('leads', label, f'co-led by {len(leads)}: {", ".join(leads)}'))
 

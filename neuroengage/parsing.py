@@ -484,3 +484,43 @@ def parse_activities(raw):
                 seen.add(activity)
                 out.append(activity)
     return out, notes
+
+
+# ── volunteers listed only by email ─────────────────────────────────────────
+
+_EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+_ENTRY_SPLIT = re.compile(r'[;\n]|,(?![^<]*>)')
+
+
+def email_entries(raw):
+    """Split a volunteer cell into (name_or_None, email) for entries carrying an address.
+
+    '"Lucy Kim" <lk@x.com>; ann@x.com <ann@x.com>' -> [('Lucy Kim', 'lk@x.com'), (None, 'ann@x.com')]
+    """
+    out = []
+    for chunk in _ENTRY_SPLIT.split(raw or ''):
+        if _NO_SHOW.search(chunk):
+            continue
+        emails = _EMAIL.findall(chunk)
+        if not emails:
+            continue
+        rest = _EMAIL.sub('', re.sub(r'<[^>]*>', '', chunk))
+        rest = re.sub(r'\([^)]*\)', '', rest).strip(' "\'.')
+        out.append((rest if _looks_like_person(rest) else None, emails[0].lower()))
+    return out
+
+
+def guess_from_email(email, roster):
+    """The one roster name an address plainly spells (jane.doe@, jdoe@, janed@), else None."""
+    local = re.sub(r'\d+', '', email.split('@')[0]).lower()
+    hits = set()
+    for name in roster:
+        words = [w.lower() for w in re.findall(r'[A-Za-z]+', name) if len(w) > 1]
+        if len(words) < 2:
+            continue
+        first, last = words[0], words[-1]
+        if ((first in local and last in local)
+                or (local.startswith(first[0]) and last in local and len(last) > 3)
+                or (local.startswith(first) and local.endswith(last[0]) and len(first) > 4)):
+            hits.add(name)
+    return hits.pop() if len(hits) == 1 else None
